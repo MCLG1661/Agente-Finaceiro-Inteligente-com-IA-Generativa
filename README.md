@@ -13,7 +13,7 @@
 ![DIO](https://img.shields.io/badge/DIO-Bradesco%20GenAI-5A0FC8)
 ![Status](https://img.shields.io/badge/Status-Protótipo-blue)
 
-## English overview
+## English Overview
 
 Edu is a financial education prototype built with Python, Streamlit, Ollama, and Llama 3.2. It uses structured information and prompt guardrails to demonstrate contextual answers with a locally run language model.
 
