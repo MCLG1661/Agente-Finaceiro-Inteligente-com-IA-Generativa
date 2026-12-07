@@ -2,16 +2,16 @@
 
 > Assistente de educação financeira contextual desenvolvido com **Python, Streamlit, Ollama e Llama 3.2**, utilizando dados estruturados, Context Engineering e guardrails para gerar respostas personalizadas com um LLM executado localmente.
 
-![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-Data%20App-FF4B4B?logo=streamlit&logoColor=white)
-![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-000000)
-![Llama](https://img.shields.io/badge/Llama-3.2-0467DF)
-![Pandas](https://img.shields.io/badge/Pandas-Data%20Processing-150458?logo=pandas&logoColor=white)
-![Generative AI](https://img.shields.io/badge/AI-Generative%20AI-8A2BE2)
-![Context Engineering](https://img.shields.io/badge/AI-Context%20Engineering-7952B3)
-![Local LLM](https://img.shields.io/badge/LLM-Local-success)
-![DIO](https://img.shields.io/badge/DIO-Bradesco%20GenAI-5A0FC8)
-![Status](https://img.shields.io/badge/Status-Prot%C3%B3tipo-blue)
+![Python](docs/badges/badge-f2e2f4c51980f696b26f.svg)
+![Streamlit](docs/badges/badge-4c11a4c7f1a35e2b418b.svg)
+![Ollama](docs/badges/badge-52773fdc6cbf86f79cf2.svg)
+![Llama](docs/badges/badge-68384a5850054bd6d696.svg)
+![Pandas](docs/badges/badge-22d92e06cdc4ca47887a.svg)
+![Generative AI](docs/badges/badge-b9ea5fc5be2eafbb2532.svg)
+![Context Engineering](docs/badges/badge-14d50cf92bcf8b2028c6.svg)
+![Local LLM](docs/badges/badge-1f95ead15c1c87a94dc6.svg)
+![DIO](docs/badges/badge-3dd1817b8e845dc0bdf6.svg)
+![Status](docs/badges/badge-f577cd8b84fe292a1160.svg)
 
 ## English Overview
 
