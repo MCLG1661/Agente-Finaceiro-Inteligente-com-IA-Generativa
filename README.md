@@ -11,7 +11,7 @@
 ![Context Engineering](https://img.shields.io/badge/AI-Context%20Engineering-7952B3)
 ![Local LLM](https://img.shields.io/badge/LLM-Local-success)
 ![DIO](https://img.shields.io/badge/DIO-Bradesco%20GenAI-5A0FC8)
-![Status](https://img.shields.io/badge/Status-Protótipo-blue)
+![Status](https://img.shields.io/badge/Status-Prot%C3%B3tipo-blue)
 
 ## English Overview
 
