@@ -13,57 +13,57 @@ TIMEOUT = 30  # segundos
 
 # ============ FUNÇÕES DE CARREGAMENTO ============
 @st.cache_data
-def carregar_perfil() -> Dict:
+def carregar_perfil(idioma="PT") -> Dict:
     """Carrega perfil do investidor com segurança"""
     arquivo = DATA_PATH / "perfil_investidor.json"
     try:
         with open(arquivo, 'r', encoding='utf-8') as f:
             return json.load(f)
     except FileNotFoundError:
-        st.error(f"❌ Arquivo não encontrado: {arquivo}")
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return {}
     except json.JSONDecodeError:
-        st.error(f"❌ Arquivo corrompido: {arquivo}")
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return {}
 
 @st.cache_data
-def carregar_transacoes() -> pd.DataFrame:
+def carregar_transacoes(idioma="PT") -> pd.DataFrame:
     """Carrega transações com segurança"""
     arquivo = DATA_PATH / "transacoes.csv"
     try:
         return pd.read_csv(arquivo)
     except FileNotFoundError:
-        st.error(f"❌ Arquivo não encontrado: {arquivo}")
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return pd.DataFrame()
-    except Exception as e:
-        st.error(f"❌ Erro ao ler transações: {e}")
+    except (OSError, ValueError):
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return pd.DataFrame()
 
 @st.cache_data
-def carregar_historico() -> pd.DataFrame:
+def carregar_historico(idioma="PT") -> pd.DataFrame:
     """Carrega histórico com segurança"""
     arquivo = DATA_PATH / "historico_atendimento.csv"
     try:
         return pd.read_csv(arquivo)
     except FileNotFoundError:
-        st.error(f"❌ Arquivo não encontrado: {arquivo}")
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return pd.DataFrame()
-    except Exception as e:
-        st.error(f"❌ Erro ao ler histórico: {e}")
+    except (OSError, ValueError):
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return pd.DataFrame()
 
 @st.cache_data
-def carregar_produtos() -> list:
+def carregar_produtos(idioma="PT") -> list:
     """Carrega produtos com segurança"""
     arquivo = DATA_PATH / "produtos_financeiros.json"
     try:
         with open(arquivo, 'r', encoding='utf-8') as f:
             return json.load(f)
     except FileNotFoundError:
-        st.error(f"❌ Arquivo não encontrado: {arquivo}")
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return []
     except json.JSONDecodeError:
-        st.error(f"❌ Arquivo corrompido: {arquivo}")
+        st.error(f"Could not load {arquivo.name}" if idioma == "EN" else f"Falha ao carregar {arquivo.name}")
         return []
 
 # ============ VERIFICAÇÃO DO OLLAMA ============
@@ -72,7 +72,7 @@ def verificar_ollama() -> bool:
     try:
         r = requests.get("http://localhost:11434/api/tags", timeout=2)
         return r.status_code == 200
-    except:
+    except (requests.RequestException, ValueError, KeyError, TypeError):
         return False
 
 def listar_modelos_ollama() -> list:
@@ -81,7 +81,7 @@ def listar_modelos_ollama() -> list:
         r = requests.get("http://localhost:11434/api/tags", timeout=5)
         if r.status_code == 200:
             return [modelo['name'] for modelo in r.json().get('models', [])]
-    except:
+    except (requests.RequestException, ValueError, KeyError, TypeError):
         pass
     return []
 
@@ -138,134 +138,100 @@ REGRAS:
 """
 
 # ============ CHAMAR OLLAMA ============
-def perguntar(msg: str, contexto: str) -> str:
+def perguntar(msg: str, contexto: str, idioma="PT", modelo=MODELO) -> str:
     """Envia pergunta para o Ollama com tratamento de erros"""
     
-    # Verifica Ollama
-    if not verificar_ollama():
-        return "❌ Ollama não está rodando! Por favor:\n1. Abra um terminal\n2. Execute: ollama serve\n3. Tente novamente"
-    
-    prompt = f"""
-    {SYSTEM_PROMPT}
-
-    CONTEXTO DO CLIENTE:
-    {contexto}
-
-    Pergunta: {msg}
-    """
-    
+    en = idioma == "EN"
+    language = "Answer only in English." if en else "Responda em português brasileiro."
     try:
-        r = requests.post(
+        response = requests.post(
             OLLAMA_URL,
             json={
-                "model": MODELO,
-                "prompt": prompt,
+                "model": modelo,
+                "system": SYSTEM_PROMPT + "\n" + language,
+                "prompt": f"CONTEXTO DO CLIENTE:\n{contexto}\nPergunta: {msg}",
                 "stream": False,
-                "options": {
-                    "temperature": 0.3,
-                    "num_predict": 500
-                }
+                "options": {"temperature": 0.3, "num_predict": 500},
             },
-            timeout=TIMEOUT
+            timeout=TIMEOUT,
         )
-        
-        if r.status_code == 200:
-            return r.json()['response']
-        else:
-            return f"❌ Erro {r.status_code}: {r.text}"
-            
-    except requests.exceptions.ConnectionError:
-        return "❌ Não foi possível conectar ao Ollama. Verifique se ele está rodando."
-    except requests.exceptions.Timeout:
-        return "❌ Tempo limite excedido. Tente novamente."
-    except Exception as e:
-        return f"❌ Erro inesperado: {str(e)}"
+        response.raise_for_status()
+        answer = response.json()["response"]
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError()
+        return answer
+    except requests.Timeout:
+        return "Request timed out. Try again." if en else "Tempo limite excedido. Tente novamente."
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return ("Check Ollama and the selected model, then retry." if en
+                else "Verifique o Ollama e o modelo selecionado e tente novamente.")
 
-# ============ INTERFACE STREAMLIT ============
+
 def main():
-    st.set_page_config(
-        page_title="Edu - Educador Financeiro",
-        page_icon="🎓",
-        layout="wide"
-    )
-    
-    st.title("🎓 Edu, o Educador Financeiro")
-    st.warning("Protótipo educacional com dados fictícios. Não oferece aconselhamento financeiro nem recomendações individuais de investimentos.")
-    
-    # Barra lateral com status
+    st.set_page_config(page_title="Edu • Prime Performance", page_icon="🎓", layout="wide")
+    idioma = st.radio("Idioma / Language", ["PT", "EN"], horizontal=True, key="locale")
+    def t(pt, en):
+        return en if idioma == "EN" else pt
+
+    st.caption("PRIME PERFORMANCE   /   EDU")
+    st.title(t("Educação financeira", "Financial education"))
+    st.info(t("Simulação com dados fictícios. Sem aconselhamento financeiro ou recomendações individuais de investimento.",
+              "Simulation using fictional data. No financial advice or individual investment recommendations."))
     with st.sidebar:
-        st.header("📊 Status")
-        
-        # Status do Ollama
-        if verificar_ollama():
-            st.success("✅ Ollama conectado")
-            
-            # Mostrar modelos disponíveis
-            modelos = listar_modelos_ollama()
-            if modelos:
-                st.info(f"Modelos: {', '.join(modelos[:3])}")
+        st.header(t("Modelo local", "Local model"))
+        models = listar_modelos_ollama()
+        if models:
+            model = st.selectbox("Ollama", models, index=models.index(MODELO) if MODELO in models else 0)
         else:
-            st.error("❌ Ollama desconectado")
-            st.code("""
-Para iniciar o Ollama:
-1. Abra um terminal
-2. Execute: ollama serve
-            """)
-        
+            st.warning(t("Nenhum modelo disponível. Inicie o Ollama e confira os modelos.",
+                         "No model available. Start Ollama and check your models."))
+            st.code("ollama serve")
+            st.code("ollama list")
+        st.button(t("Atualizar conexão", "Refresh connection"))
         st.divider()
-        
-        # Carregar dados com feedback
-        with st.spinner("Carregando dados..."):
-            perfil = carregar_perfil()
-            transacoes = carregar_transacoes()
-            historico = carregar_historico()
-            produtos = carregar_produtos()
-        
-        # Mostrar resumo dos dados
-        st.header("📁 Dados Carregados")
-        st.write(f"**Perfil:** {'✅' if perfil else '❌'}")
-        st.write(f"**Transações:** {len(transacoes)} registros")
-        st.write(f"**Histórico:** {len(historico)} registros")
-        st.write(f"**Produtos:** {len(produtos)} disponíveis")
-    
-    # Inicializar histórico da conversa
-    if "mensagens" not in st.session_state:
-        st.session_state.mensagens = []
-        st.session_state.contexto = montar_contexto(perfil, transacoes, historico, produtos)
-    
-    # Exibir mensagens anteriores
-    for msg in st.session_state.mensagens:
-        with st.chat_message(msg["role"]):
-            st.write(msg["content"])
-    
-    # Input do usuário
-    if pergunta := st.chat_input("Sua dúvida sobre finanças..."):
-        # Adicionar pergunta ao histórico
-        st.session_state.mensagens.append({"role": "user", "content": pergunta})
-        
-        # Exibir pergunta
+        profile = carregar_perfil(idioma)
+        transactions = carregar_transacoes(idioma)
+        history = carregar_historico(idioma)
+        products = carregar_produtos(idioma)
+        st.subheader(t("Dados da simulação", "Simulation data"))
+        for label, value in [(t("Perfil", "Profile"), int(bool(profile))),
+                             (t("Transações", "Transactions"), len(transactions)),
+                             (t("Atendimentos", "Interactions"), len(history)),
+                             (t("Produtos", "Products"), len(products))]:
+            st.write(f"{label} · {value}")
+
+    messages = st.session_state.setdefault("mensagens", [])
+    if messages and st.button(t("Limpar conversa", "Clear conversation")):
+        messages.clear()
+        st.rerun()
+    question = None
+    if not messages:
+        st.subheader(t("Por onde começar?", "Where would you like to start?"))
+        topics = [("O que é CDI?", "What is CDI?"),
+                  ("Onde gasto mais?", "Where do I spend the most?"),
+                  ("Como funciona o Tesouro Selic?", "How does Tesouro Selic work?"),
+                  ("O que é perfil moderado?", "What is a moderate risk profile?"),
+                  ("Como criar uma reserva de emergência?", "How do I build an emergency fund?")]
+        columns = st.columns(2)
+        for i, topic in enumerate(topics):
+            if columns[i % 2].button(t(*topic), disabled=not models, use_container_width=True):
+                question = t(*topic)
+    for message in messages:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+    typed = st.chat_input(t("Sua dúvida sobre finanças...", "Ask about personal finance..."),
+                          disabled=not models, max_chars=4000)
+    if models and (typed or question or "").strip():
+        query = (typed or question).strip()
+        messages.append({"role": "user", "content": query})
         with st.chat_message("user"):
-            st.write(pergunta)
-        
-        # Gerar resposta
-        with st.chat_message("assistant"):
-            with st.spinner("Pensando..."):
-                resposta = perguntar(pergunta, st.session_state.contexto)
-                st.write(resposta)
-        
-        # Adicionar resposta ao histórico
-        st.session_state.mensagens.append({"role": "assistant", "content": resposta})
-    
-    # Sugestões iniciais
-    if len(st.session_state.mensagens) == 0:
-        st.info("""
-        💡 **Sugestões de perguntas:**
-        - O que é CDI?
-        - Onde estou gastando mais?
-        - Como funciona o Tesouro Selic?
-        - O que é perfil moderado?
-        - Como criar uma reserva de emergência?
-        """)
+            st.write(query)
+        with st.spinner(t("Preparando resposta...", "Preparing answer...")):
+            context = montar_contexto(profile, transactions, history, products)
+            reply = perguntar(query, context, idioma, model)
+        messages.append({"role": "assistant", "content": reply})
+        st.rerun()
+
 
 if __name__ == "__main__":
     main()
